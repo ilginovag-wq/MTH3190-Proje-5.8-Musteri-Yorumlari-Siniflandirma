@@ -13,6 +13,7 @@ MTH3190 Akıllı Bilgi Erişim Sistemleri ve Metin Analitiği Dersi - Müşteri 
 2. **Canlı Web Demo Arayüzünü Başlatın:**
    ```bash
    streamlit run app.py
+   python3 -m streamlit run app.py
 3. **Deneysel Sonuçları ve Toplu Sınıflandırmayı Terminalden Çalıştırmak İçin:**
    ```bash
    python deney_ve_rapor.py
