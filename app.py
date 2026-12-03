@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from src.preprocessing import netin_temizle
+from src.preprocessing import metin_temizle
 from src.models import modelleri_egit
 
 st.set_page_config(page_title="MTH3190 - Müşteri Yorumları Analizi", layout="wide")
@@ -11,7 +11,7 @@ st.caption("MTH3190 Proje 5.8 | Ilgın Ovağ & Ece Biricik")
 @st.cache_resource
 def veriyi_ve_modelleri_hazirla():
     df = pd.read_csv("data/musteri_yorumlari.csv")
-    df["temiz_metin"] = df["metin"].apply(netin_temizle)
+    df["temiz_metin"] = df["metin"].apply(metin_temizle)
     modeller = modelleri_egit(df)
     return df, modeller
 
@@ -38,7 +38,7 @@ with tab1:
 
     if st.button("Analiz Et", type="primary"):
         if kullanici_metni.strip():
-            temiz = netin_temizle(kullanici_metni)
+            temiz = metin_temizle(kullanici_metni)
             duygu = modeller["duygu"].predict([temiz])[0]
             konu = modeller["konu"].predict([temiz])[0]
 
@@ -68,7 +68,7 @@ with tab2:
     if yuklenen_dosya is not None:
         veri = pd.read_csv(yuklenen_dosya)
         if "metin" in veri.columns:
-            veri["temiz_metin"] = veri["metin"].astype(str).apply(netin_temizle)
+            veri["temiz_metin"] = veri["metin"].astype(str).apply(metin_temizle)
             veri["Tahmin_Duygu"] = modeller["duygu"].predict(veri["temiz_metin"])
             veri["Tahmin_Konu"] = modeller["konu"].predict(veri["temiz_metin"])
             veri["Tahmin_Aciliyet"] = modeller["aciliyet"].predict(veri["temiz_metin"])
