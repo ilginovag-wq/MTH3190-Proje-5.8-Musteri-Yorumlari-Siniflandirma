@@ -1,7 +1,7 @@
 import streamlit as st
 import pandas as pd
 from src.preprocessing import metin_temizle
-from src.models import modelleri_egit
+from src.models import modelleri_getir
 
 st.set_page_config(page_title="MTH3190 - Müşteri Yorumları Analizi", layout="wide")
 
@@ -12,10 +12,19 @@ st.caption("MTH3190 Proje 5.8 | Ilgın Ovağ & Ece Biricik")
 def veriyi_ve_modelleri_hazirla():
     df = pd.read_csv("data/musteri_yorumlari.csv")
     df["temiz_metin"] = df["metin"].apply(metin_temizle)
-    modeller = modelleri_egit(df)
-    return df, modeller
 
-df, modeller = veriyi_ve_modelleri_hazirla()
+    duygu_model = modelleri_getir()["LinearSVC_Balanced"]
+    duygu_model.fit(df["temiz_metin"], df["duygu"])
+
+    konu_model = modelleri_getir()["LinearSVC_Balanced"]
+    konu_model.fit(df["temiz_metin"], df["konu"])
+
+    aciliyet_model = modelleri_getir()["LinearSVC_Balanced"]
+    aciliyet_model.fit(df["temiz_metin"], df["aciliyet"])
+
+    return df, duygu_model, konu_model, aciliyet_model
+
+df, duygu_model, konu_model, aciliyet_model = veriyi_ve_modelleri_hazirla()
 
 if "ornek_yorum" not in st.session_state:
     st.session_state.ornek_yorum = "Kredi kartımdan iki kez çekim yapılmış ERR-502 hatası aldım acil dönüş bekliyorum!"
@@ -23,10 +32,8 @@ if "ornek_yorum" not in st.session_state:
 tab1, tab2 = st.tabs(["Tekil Yorum Analizi (Canlı Demo)", "Toplu CSV Analizi"])
 
 with tab1:
-    col_btn1, col_btn2 = st.columns([1, 4])
-    with col_btn1:
-        if st.button("🎲 Rastgele Örnek Yorum Getir"):
-            st.session_state.ornek_yorum = df["metin"].sample(1).iloc[0]
+    if st.button("🎲 Rastgele Örnek Yorum Getir"):
+        st.session_state.ornek_yorum = df["metin"].sample(1).iloc[0]
 
     kullanici_metni = st.text_area(
         "Müşteri Yorumunu veya Destek Talebini Girin (veya yukarıdan rastgele çekin):",
@@ -39,10 +46,9 @@ with tab1:
     if st.button("Analiz Et", type="primary"):
         if kullanici_metni.strip():
             temiz = metin_temizle(kullanici_metni)
-            duygu = modeller["duygu"].predict([temiz])[0]
-            konu = modeller["konu"].predict([temiz])[0]
+            duygu = duygu_model.predict([temiz])[0]
+            konu = konu_model.predict([temiz])[0]
 
-            aciliyet_model = modeller["aciliyet"]
             olasiliklar = aciliyet_model.predict_proba([temiz])[0]
             siniflar = list(aciliyet_model.classes_)
             yuksek_idx = siniflar.index("Yüksek")
@@ -69,9 +75,9 @@ with tab2:
         veri = pd.read_csv(yuklenen_dosya)
         if "metin" in veri.columns:
             veri["temiz_metin"] = veri["metin"].astype(str).apply(metin_temizle)
-            veri["Tahmin_Duygu"] = modeller["duygu"].predict(veri["temiz_metin"])
-            veri["Tahmin_Konu"] = modeller["konu"].predict(veri["temiz_metin"])
-            veri["Tahmin_Aciliyet"] = modeller["aciliyet"].predict(veri["temiz_metin"])
+            veri["Tahmin_Duygu"] = duygu_model.predict(veri["temiz_metin"])
+            veri["Tahmin_Konu"] = konu_model.predict(veri["temiz_metin"])
+            veri["Tahmin_Aciliyet"] = aciliyet_model.predict(veri["temiz_metin"])
             st.dataframe(veri[["metin", "Tahmin_Duygu", "Tahmin_Konu", "Tahmin_Aciliyet"]])
             csv_cikti = veri.to_csv(index=False).encode("utf-8-sig")
             st.download_button("Sonuçları CSV Olarak İndir", csv_cikti, "siniflandirilmis_yorumlar.csv", "text/csv")
